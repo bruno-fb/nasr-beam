@@ -1,0 +1,125 @@
+{
+  "filters": [
+    { "id": "state", "label": "State", "column": "STATE_CODE",
+      "sql": "SELECT DISTINCT STATE_CODE AS value, STATE_CODE || ' — ' || COALESCE(STATE_NAME,'') AS label FROM ILS_BASE WHERE CYCLE=@cycle AND STATE_CODE IS NOT NULL ORDER BY 1" }
+  ],
+  "sections": [
+    {
+      "id": "overview", "title": "Overview", "icon": "◎",
+      "description": "Headline counts for the selected cycle. An ILS gives a horizontal guide (localizer) and, when present, a vertical guide (glide slope) down to the runway.",
+      "panels": [
+        { "id": "kpis", "type": "kpis", "span": 3,
+          "sql": "SELECT 1 o, 'Localizer systems' label, COUNT(*) value, 'Each row in ILS_BASE = one runway end approach' hint FROM ILS_BASE WHERE CYCLE=@cycle AND (@state IS NULL OR STATE_CODE=@state) UNION ALL SELECT 2, 'Airports served', COUNT(DISTINCT ARPT_ID), 'Distinct ARPT_ID' FROM ILS_BASE WHERE CYCLE=@cycle AND (@state IS NULL OR STATE_CODE=@state) UNION ALL SELECT 3, 'Glide slopes', COUNT(*), 'Vertical guidance' FROM ILS_GS WHERE CYCLE=@cycle AND (@state IS NULL OR STATE_CODE=@state) UNION ALL SELECT 4, 'DMEs', COUNT(*), 'Distance measuring equipment' FROM ILS_DME WHERE CYCLE=@cycle AND (@state IS NULL OR STATE_CODE=@state) UNION ALL SELECT 5, 'Marker beacons', COUNT(*), 'OM / MM / IM' FROM ILS_MKR WHERE CYCLE=@cycle AND (@state IS NULL OR STATE_CODE=@state) UNION ALL SELECT 6, 'CAT II / III', COUNT(*), 'Low-visibility capable' FROM ILS_BASE WHERE CYCLE=@cycle AND (@state IS NULL OR STATE_CODE=@state) AND CATEGORY IN ('II','III','IIIB') UNION ALL SELECT 7, 'Restricted / shutdown', COUNT(*), 'Localizer not OPERATIONAL IFR' FROM ILS_BASE WHERE CYCLE=@cycle AND (@state IS NULL OR STATE_CODE=@state) AND COMPONENT_STATUS <> 'OPERATIONAL IFR' UNION ALL SELECT 8, 'Remarks', COUNT(*), 'Free-text notes' FROM ILS_RMK WHERE CYCLE=@cycle AND (@state IS NULL OR STATE_CODE=@state) ORDER BY o" },
+        { "id": "coverage", "type": "hbar", "span": 3, "title": "Equipment coverage (% of localizer systems)", "format": "pct",
+          "sql": "SELECT 'Glide slope' label, ROUND(100.0*SUM(EXISTS(SELECT 1 FROM ILS_GS g WHERE g.CYCLE=b.CYCLE AND g.SITE_NO=b.SITE_NO AND g.RWY_END_ID=b.RWY_END_ID))/COUNT(*),1) value FROM ILS_BASE b WHERE CYCLE=@cycle AND (@state IS NULL OR STATE_CODE=@state) UNION ALL SELECT 'DME', ROUND(100.0*SUM(EXISTS(SELECT 1 FROM ILS_DME d WHERE d.CYCLE=b.CYCLE AND d.SITE_NO=b.SITE_NO AND d.RWY_END_ID=b.RWY_END_ID))/COUNT(*),1) FROM ILS_BASE b WHERE CYCLE=@cycle AND (@state IS NULL OR STATE_CODE=@state) UNION ALL SELECT 'Any marker beacon', ROUND(100.0*SUM(EXISTS(SELECT 1 FROM ILS_MKR m WHERE m.CYCLE=b.CYCLE AND m.SITE_NO=b.SITE_NO AND m.RWY_END_ID=b.RWY_END_ID))/COUNT(*),1) FROM ILS_BASE b WHERE CYCLE=@cycle AND (@state IS NULL OR STATE_CODE=@state) UNION ALL SELECT 'Has remarks', ROUND(100.0*SUM(EXISTS(SELECT 1 FROM ILS_RMK r WHERE r.CYCLE=b.CYCLE AND r.SITE_NO=b.SITE_NO AND r.RWY_END_ID=b.RWY_END_ID))/COUNT(*),1) FROM ILS_BASE b WHERE CYCLE=@cycle AND (@state IS NULL OR STATE_CODE=@state)" }
+      ]
+    },
+    {
+      "id": "types", "title": "System types & categories", "icon": "▤",
+      "description": "ILS = localizer + glide slope. LOC/LDA/SDF give lateral guidance only. CAT II/III systems allow landings in much lower visibility.",
+      "panels": [
+        { "id": "systype", "type": "doughnut", "title": "System type", "decode": "SYSTEM_TYPE_CODE",
+          "sql": "SELECT SYSTEM_TYPE_CODE label, COUNT(*) value FROM ILS_BASE WHERE CYCLE=@cycle AND (@state IS NULL OR STATE_CODE=@state) GROUP BY 1 ORDER BY 2 DESC" },
+        { "id": "category", "type": "bar", "title": "ILS category", "decode": "CATEGORY",
+          "sql": "SELECT COALESCE(CATEGORY,'') label, COUNT(*) value FROM ILS_BASE WHERE CYCLE=@cycle AND (@state IS NULL OR STATE_CODE=@state) GROUP BY 1 ORDER BY CASE label WHEN 'I' THEN 1 WHEN 'II' THEN 2 WHEN 'III' THEN 3 WHEN 'IIIB' THEN 4 ELSE 5 END" },
+        { "id": "backcourse", "type": "pie", "title": "Back course status", "decode": "BK_COURSE_STATUS_CODE",
+          "sql": "SELECT COALESCE(BK_COURSE_STATUS_CODE,'') label, COUNT(*) value FROM ILS_BASE WHERE CYCLE=@cycle AND (@state IS NULL OR STATE_CODE=@state) GROUP BY 1 ORDER BY 2 DESC" }
+      ]
+    },
+    {
+      "id": "geo", "title": "Geography", "icon": "⌖",
+      "description": "Localizer antenna positions. Click a point for details; colours are system types.",
+      "panels": [
+        { "id": "map", "type": "map", "span": 3, "title": "Localizer antennas", "decode": "SYSTEM_TYPE_CODE",
+          "sql": "SELECT LAT_DECIMAL lat, LONG_DECIMAL lon, SYSTEM_TYPE_CODE grp, ARPT_ID || ' RWY ' || RWY_END_ID || ' (I-' || ILS_LOC_ID || ')' label, CITY || ', ' || COALESCE(STATE_CODE,'') || ' · ' || LOC_FREQ || ' MHz · CAT ' || COALESCE(CATEGORY,'-') || ' · ' || COMPONENT_STATUS info, SITE_NO, SITE_TYPE_CODE, RWY_END_ID FROM ILS_BASE WHERE CYCLE=@cycle AND (@state IS NULL OR STATE_CODE=@state) AND LAT_DECIMAL IS NOT NULL" },
+        { "id": "bystate", "type": "hbar", "span": 2, "title": "Top 25 states", "height": 520,
+          "sql": "SELECT COALESCE(STATE_NAME, STATE_CODE, '?') label, COUNT(*) value FROM ILS_BASE WHERE CYCLE=@cycle AND (@state IS NULL OR STATE_CODE=@state) GROUP BY 1 ORDER BY 2 DESC LIMIT 25" },
+        { "id": "byregion", "type": "bar", "title": "FAA region", "decode": "REGION_CODE",
+          "sql": "SELECT REGION_CODE label, COUNT(*) value FROM ILS_BASE WHERE CYCLE=@cycle AND (@state IS NULL OR STATE_CODE=@state) GROUP BY 1 ORDER BY 2 DESC" },
+        { "id": "topairports", "type": "table", "span": 3, "title": "Airports with the most ILS approaches",
+          "sql": "SELECT ARPT_ID Airport, CITY City, STATE_CODE State, COUNT(*) Approaches, GROUP_CONCAT(RWY_END_ID, ' ') Runways FROM ILS_BASE WHERE CYCLE=@cycle AND (@state IS NULL OR STATE_CODE=@state) GROUP BY ARPT_ID ORDER BY 4 DESC LIMIT 15" }
+      ]
+    },
+    {
+      "id": "status", "title": "Operational status", "icon": "✓",
+      "description": "Status of each component. OPERATIONAL IFR = fully usable for instrument approaches.",
+      "panels": [
+        { "id": "statusbycomp", "type": "stacked", "span": 2, "title": "Status by component",
+          "sql": "SELECT 'Localizer' label, COMPONENT_STATUS series, COUNT(*) value FROM ILS_BASE WHERE CYCLE=@cycle AND (@state IS NULL OR STATE_CODE=@state) GROUP BY 2 UNION ALL SELECT 'Glide slope', COMPONENT_STATUS, COUNT(*) FROM ILS_GS WHERE CYCLE=@cycle AND (@state IS NULL OR STATE_CODE=@state) GROUP BY 2 UNION ALL SELECT 'DME', COMPONENT_STATUS, COUNT(*) FROM ILS_DME WHERE CYCLE=@cycle AND (@state IS NULL OR STATE_CODE=@state) GROUP BY 2 UNION ALL SELECT 'Markers', COMPONENT_STATUS, COUNT(*) FROM ILS_MKR WHERE CYCLE=@cycle AND (@state IS NULL OR STATE_CODE=@state) GROUP BY 2" },
+        { "id": "restricted", "type": "table", "title": "Not fully operational (localizer)",
+          "sql": "SELECT ARPT_ID Airport, RWY_END_ID Rwy, COMPONENT_STATUS Status, COMPONENT_STATUS_DATE Since FROM ILS_BASE WHERE CYCLE=@cycle AND (@state IS NULL OR STATE_CODE=@state) AND COMPONENT_STATUS <> 'OPERATIONAL IFR' ORDER BY Since DESC" },
+        { "id": "statusyear", "type": "line", "span": 3, "title": "Localizer status effective date, by year (1901 placeholder dates excluded)",
+          "sql": "SELECT SUBSTR(COMPONENT_STATUS_DATE,1,4) label, COUNT(*) value FROM ILS_BASE WHERE CYCLE=@cycle AND (@state IS NULL OR STATE_CODE=@state) AND COMPONENT_STATUS_DATE >= '1950' GROUP BY 1 ORDER BY 1" }
+      ]
+    },
+    {
+      "id": "technical", "title": "Technical parameters", "icon": "∿",
+      "description": "Frequencies, glide path angles (3° is standard), approach bearings and runway geometry.",
+      "panels": [
+        { "id": "locfreq", "type": "bar", "title": "Localizer frequency (MHz, 0.5 bins)",
+          "sql": "SELECT printf('%.1f', CAST(LOC_FREQ*2 AS INT)/2.0) label, COUNT(*) value FROM ILS_BASE WHERE CYCLE=@cycle AND (@state IS NULL OR STATE_CODE=@state) AND LOC_FREQ IS NOT NULL GROUP BY 1 ORDER BY 1" },
+        { "id": "gsangle", "type": "bar", "title": "Glide slope angle (°)",
+          "sql": "SELECT printf('%.2f', G_S_ANGLE) label, COUNT(*) value FROM ILS_GS WHERE CYCLE=@cycle AND (@state IS NULL OR STATE_CODE=@state) AND G_S_ANGLE IS NOT NULL GROUP BY 1 ORDER BY 1" },
+        { "id": "bearing", "type": "polar", "title": "Approach bearing (° magnetic, 30° sectors)",
+          "sql": "WITH s(n) AS (VALUES(0),(30),(60),(90),(120),(150),(180),(210),(240),(270),(300),(330)) SELECT printf('%03d°', n) label, (SELECT COUNT(*) FROM ILS_BASE WHERE CYCLE=@cycle AND (@state IS NULL OR STATE_CODE=@state) AND CAST(APCH_BEAR/30 AS INT)*30 = n) value FROM s" },
+        { "id": "rwylen", "type": "bar", "title": "Runway length (ft, 1,000-ft bins)",
+          "sql": "SELECT CAST(RWY_LEN/1000 AS INT)*1000 label, COUNT(*) value FROM ILS_BASE WHERE CYCLE=@cycle AND (@state IS NULL OR STATE_CODE=@state) AND RWY_LEN > 0 GROUP BY 1 ORDER BY 1" },
+        { "id": "rwyscatter", "type": "scatter", "title": "Runway length vs width (ft)", "xLabel": "Length", "yLabel": "Width",
+          "sql": "SELECT RWY_LEN x, RWY_WIDTH y, ARPT_ID || ' ' || RWY_END_ID label FROM ILS_BASE WHERE CYCLE=@cycle AND (@state IS NULL OR STATE_CODE=@state) AND RWY_LEN > 0" },
+        { "id": "magvar", "type": "scatter", "title": "Magnetic variation vs longitude (E +, W −)", "xLabel": "Longitude", "yLabel": "Variation °",
+          "sql": "SELECT LONG_DECIMAL x, CASE MAG_VAR_HEMIS WHEN 'W' THEN -MAG_VAR ELSE MAG_VAR END y, ARPT_ID label FROM ILS_BASE WHERE CYCLE=@cycle AND (@state IS NULL OR STATE_CODE=@state) AND MAG_VAR IS NOT NULL" }
+      ]
+    },
+    {
+      "id": "markers", "title": "Marker beacons", "icon": "◈", "collapsed": true,
+      "description": "Outer/middle/inner markers indicate distance along the approach. Many are collocated with an NDB or compass locator.",
+      "panels": [
+        { "id": "mkrtype", "type": "bar", "title": "Marker type", "decode": "ILS_COMP_TYPE_CODE",
+          "sql": "SELECT ILS_COMP_TYPE_CODE label, COUNT(*) value FROM ILS_MKR WHERE CYCLE=@cycle AND (@state IS NULL OR STATE_CODE=@state) GROUP BY 1 ORDER BY CASE label WHEN 'OM' THEN 1 WHEN 'MM' THEN 2 ELSE 3 END" },
+        { "id": "mkrfac", "type": "doughnut", "title": "Facility type", "decode": "MKR_FAC_TYPE_CODE",
+          "sql": "SELECT MKR_FAC_TYPE_CODE label, COUNT(*) value FROM ILS_MKR WHERE CYCLE=@cycle AND (@state IS NULL OR STATE_CODE=@state) GROUP BY 1 ORDER BY 2 DESC" },
+        { "id": "locators", "type": "table", "title": "Named compass locators / NDBs",
+          "sql": "SELECT ARPT_ID Airport, RWY_END_ID Rwy, ILS_COMP_TYPE_CODE Type, COMPASS_LOCATOR_NAME Name, MARKER_ID_BEACON Ident, FREQ 'kHz' FROM ILS_MKR WHERE CYCLE=@cycle AND (@state IS NULL OR STATE_CODE=@state) AND COMPASS_LOCATOR_NAME IS NOT NULL ORDER BY Airport" }
+      ]
+    },
+    {
+      "id": "owners", "title": "Owners & operators", "icon": "⚑", "collapsed": true,
+      "panels": [
+        { "id": "owner", "type": "hbar", "span": 3, "title": "Top owners", "height": 420,
+          "sql": "SELECT OWNER label, COUNT(*) value FROM ILS_BASE WHERE CYCLE=@cycle AND (@state IS NULL OR STATE_CODE=@state) GROUP BY 1 ORDER BY 2 DESC LIMIT 15" },
+        { "id": "operator", "type": "hbar", "span": 3, "title": "Top operators", "height": 420,
+          "sql": "SELECT OPERATOR label, COUNT(*) value FROM ILS_BASE WHERE CYCLE=@cycle AND (@state IS NULL OR STATE_CODE=@state) GROUP BY 1 ORDER BY 2 DESC LIMIT 15" },
+        { "id": "llsource", "type": "bar", "span": 3, "title": "Position survey source (localizer)", "decode": "LAT_LONG_SOURCE_CODE",
+          "sql": "SELECT COALESCE(LAT_LONG_SOURCE_CODE,'?') label, COUNT(*) value FROM ILS_BASE WHERE CYCLE=@cycle AND (@state IS NULL OR STATE_CODE=@state) GROUP BY 1 ORDER BY 2 DESC" }
+      ]
+    },
+    {
+      "id": "remarks", "title": "Remarks", "icon": "✎", "collapsed": true,
+      "panels": [
+        { "id": "rmkcol", "type": "hbar", "title": "Remarks by referenced field",
+          "sql": "SELECT REF_COL_NAME label, COUNT(*) value FROM ILS_RMK WHERE CYCLE=@cycle AND (@state IS NULL OR STATE_CODE=@state) GROUP BY 1 ORDER BY 2 DESC LIMIT 12" },
+        { "id": "rmkarpt", "type": "hbar", "title": "Airports with most remarks",
+          "sql": "SELECT ARPT_ID label, COUNT(*) value FROM ILS_RMK WHERE CYCLE=@cycle AND (@state IS NULL OR STATE_CODE=@state) GROUP BY 1 ORDER BY 2 DESC LIMIT 12" },
+        { "id": "unusable", "type": "table", "title": "Remarks mentioning UNUSBL / NA",
+          "sql": "SELECT ARPT_ID Airport, RWY_END_ID Rwy, REMARK Remark FROM ILS_RMK WHERE CYCLE=@cycle AND (@state IS NULL OR STATE_CODE=@state) AND (REMARK LIKE '%UNUSBL%' OR REMARK LIKE '% NA %') ORDER BY Airport LIMIT 300" }
+      ]
+    },
+    {
+      "id": "changes", "title": "Changes since previous cycle", "icon": "Δ", "collapsed": true,
+      "description": "Compares the selected cycle with the one loaded before it (matched on airport + runway end + ILS ident).",
+      "panels": [
+        { "id": "chgkpi", "type": "kpis", "span": 3, "needsPrev": true,
+          "sql": "WITH c AS (SELECT ARPT_ID||'|'||RWY_END_ID||'|'||ILS_LOC_ID k, COMPONENT_STATUS s FROM ILS_BASE WHERE CYCLE=@cycle AND (@state IS NULL OR STATE_CODE=@state)), p AS (SELECT ARPT_ID||'|'||RWY_END_ID||'|'||ILS_LOC_ID k, COMPONENT_STATUS s FROM ILS_BASE WHERE CYCLE=@prev AND (@state IS NULL OR STATE_CODE=@state)) SELECT 'Previous cycle' label, @prev value, '' hint UNION ALL SELECT 'Added', (SELECT COUNT(*) FROM c WHERE k NOT IN (SELECT k FROM p)), 'New systems' UNION ALL SELECT 'Removed', (SELECT COUNT(*) FROM p WHERE k NOT IN (SELECT k FROM c)), 'Decommissioned / renamed' UNION ALL SELECT 'Status changed', (SELECT COUNT(*) FROM c JOIN p USING(k) WHERE c.s IS NOT p.s), 'Localizer status' UNION ALL SELECT 'Remark rows Δ', (SELECT COUNT(*) FROM ILS_RMK WHERE CYCLE=@cycle AND (@state IS NULL OR STATE_CODE=@state)) - (SELECT COUNT(*) FROM ILS_RMK WHERE CYCLE=@prev AND (@state IS NULL OR STATE_CODE=@state)), 'Net change'" },
+        { "id": "added", "type": "table", "title": "Added", "needsPrev": true,
+          "sql": "SELECT ARPT_ID Airport, RWY_END_ID Rwy, ILS_LOC_ID Ident, SYSTEM_TYPE_CODE Type FROM ILS_BASE c WHERE CYCLE=@cycle AND (@state IS NULL OR STATE_CODE=@state) AND NOT EXISTS (SELECT 1 FROM ILS_BASE p WHERE p.CYCLE=@prev AND p.ARPT_ID=c.ARPT_ID AND p.RWY_END_ID=c.RWY_END_ID AND p.ILS_LOC_ID=c.ILS_LOC_ID)" },
+        { "id": "removed", "type": "table", "title": "Removed", "needsPrev": true,
+          "sql": "SELECT ARPT_ID Airport, RWY_END_ID Rwy, ILS_LOC_ID Ident, SYSTEM_TYPE_CODE Type FROM ILS_BASE p WHERE CYCLE=@prev AND (@state IS NULL OR STATE_CODE=@state) AND NOT EXISTS (SELECT 1 FROM ILS_BASE c WHERE c.CYCLE=@cycle AND p.ARPT_ID=c.ARPT_ID AND p.RWY_END_ID=c.RWY_END_ID AND p.ILS_LOC_ID=c.ILS_LOC_ID)" },
+        { "id": "statuschg", "type": "table", "title": "Status changes", "needsPrev": true,
+          "sql": "SELECT c.ARPT_ID Airport, c.RWY_END_ID Rwy, p.COMPONENT_STATUS 'Was', c.COMPONENT_STATUS 'Now' FROM ILS_BASE c JOIN ILS_BASE p ON p.CYCLE=@prev AND p.ARPT_ID=c.ARPT_ID AND p.RWY_END_ID=c.RWY_END_ID AND p.ILS_LOC_ID=c.ILS_LOC_ID WHERE c.CYCLE=@cycle AND (@state IS NULL OR c.STATE_CODE=@state) AND c.COMPONENT_STATUS IS NOT p.COMPONENT_STATUS" }
+      ]
+    },
+    { "id": "explorer", "title": "Explorer — find any ILS", "icon": "⌕", "special": "explorer",
+      "description": "Search by airport, city or ident. Click a row to see every component and remark." },
+    { "id": "glossary", "title": "Field reference (from FAA layout)", "icon": "?", "special": "glossary", "collapsed": true }
+  ]
+}

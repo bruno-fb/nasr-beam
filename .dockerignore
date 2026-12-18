@@ -1,0 +1,6 @@
+node_modules
+data/nasr.db*
+data/tmp
+data/inbox/*
+data/archive
+.git

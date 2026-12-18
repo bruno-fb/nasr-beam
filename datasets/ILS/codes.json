@@ -1,0 +1,31 @@
+{
+  "SITE_TYPE_CODE": { "A": "Airport", "B": "Balloonport", "C": "Seaplane base", "G": "Gliderport", "H": "Heliport", "U": "Ultralight" },
+  "SYSTEM_TYPE_CODE": {
+    "LS": "ILS", "SF": "SDF", "LC": "LOC", "LA": "LDA", "LD": "ILS/DME",
+    "SD": "SDF/DME", "LE": "LOC/DME", "LG": "LOC/GS", "DD": "LDA/DME"
+  },
+  "SYSTEM_TYPE_DESC": {
+    "LS": "Instrument Landing System", "SF": "Simplified Directional Facility", "LC": "Localizer",
+    "LA": "Localizer-Type Directional Aid", "LD": "Instrument Landing System / Distance Measuring Equipment",
+    "SD": "Simplified Directional Facility / Distance Measuring Equipment", "LE": "Localizer / Distance Measuring Equipment",
+    "LG": "Localizer / Glide Slope", "DD": "Localizer-Type Directional Aid / Distance Measuring Equipment"
+  },
+  "REGION_CODE": {
+    "AAL": "Alaska", "ACE": "Central", "AEA": "Eastern", "AGL": "Great Lakes", "ANE": "New England",
+    "ANM": "Northwest Mountain", "ASO": "Southern", "ASW": "Southwest", "AWP": "Western-Pacific"
+  },
+  "LAT_LONG_SOURCE_CODE": {
+    "A": "Air Force", "C": "Coast Guard", "D": "Canadian AIRAC", "F": "FAA", "FS": "Tech Ops (AFS-530)",
+    "G": "NOS (historical)", "K": "NGS", "M": "DOD (NGA)", "N": "US Navy", "O": "Owner",
+    "P": "NOS photo survey (historical)", "Q": "Quad plot (historical)", "R": "Army", "S": "SIAP",
+    "T": "3rd party survey", "Z": "Surveyed"
+  },
+  "BK_COURSE_STATUS_CODE": { "N": "No restrictions", "R": "Restricted", "U": "Unusable", "Y": "Usable", "": "Not reported" },
+  "G_S_TYPE_CODE": { "GS": "Glide slope", "GD": "Glide slope / DME" },
+  "ILS_COMP_TYPE_CODE": { "IM": "Inner marker", "MM": "Middle marker", "OM": "Outer marker" },
+  "MKR_FAC_TYPE_CODE": {
+    "M": "Marker beacon only", "C": "Compass locator", "R": "Non-directional radio beacon",
+    "MC": "Marker / compass locator", "MR": "Marker / NDB"
+  },
+  "CATEGORY": { "I": "CAT I", "II": "CAT II", "III": "CAT III", "IIIB": "CAT IIIB", "": "Not specified" }
+}

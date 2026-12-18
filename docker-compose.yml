@@ -1,0 +1,19 @@
+services:
+  nasr:
+    build: .
+    image: nasr-explorer:latest
+    container_name: nasr-explorer
+    restart: unless-stopped
+    ports:
+      - "${NASR_PORT:-3000}:3000"
+    environment:
+      NASR_KEEP_CYCLES: "${NASR_KEEP_CYCLES:-6}"
+    volumes:
+      # Named volumes persist the database, inbox/archive, and datasets created with the "+" box.
+      # (Named volumes are seeded from the image on first run, so ILS config is copied in.)
+      - nasr-data:/app/data
+      - nasr-datasets:/app/datasets
+
+volumes:
+  nasr-data:
+  nasr-datasets:

@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>NASR Explorer</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <link rel="stylesheet" href="style.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+</head>
+<body>
+  <aside id="sidebar">
+    <div class="brand">✈ NASR Explorer<small>FAA 28-day subscription</small></div>
+    <nav id="dsNav"></nav>
+    <div id="addBox" class="add-box" role="button" tabindex="0" title="Add a new NASR dataset">
+      <span>Add dataset — ATC, Airways, Navaids…</span>
+      <span class="plus">+</span>
+    </div>
+    <button id="uploadBtn" class="primary">⇪ Load new cycle</button>
+    <div class="hint">Drop the FAA CSV zip, a folder, or individual CSV/PDF files. Files are routed by name (ILS_*, ATC_* …) and dated by EFF_DATE.</div>
+  </aside>
+
+  <main>
+    <header id="topbar">
+      <div>
+        <h1 id="dsTitle">Loading…</h1>
+        <p id="dsDesc"></p>
+      </div>
+      <div class="controls">
+        <label>Cycle <select id="cycleSel"></select></label>
+        <span id="filters"></span>
+        <button id="expandAll">Expand all</button>
+        <button id="collapseAll">Collapse all</button>
+        <a id="pdfLink" target="_blank" hidden>Layout PDF</a>
+      </div>
+    </header>
+    <div id="sections"></div>
+  </main>
+
+  <dialog id="uploadDlg">
+    <h2>Load data</h2>
+    <div id="drop">Drag & drop CSV / PDF / ZIP files or a folder here<br /><small>or</small><br />
+      <input type="file" id="fileInput" multiple accept=".csv,.pdf,.zip" />
+    </div>
+    <pre id="uploadLog"></pre>
+    <div class="dlg-actions"><button id="uploadClose">Close</button></div>
+  </dialog>
+
+  <dialog id="addDlg">
+    <div class="dlg-head"><h2>New dataset</h2><button id="addClose">✕</button></div>
+    <div class="form">
+      <label>Dataset ID <input id="addId" placeholder="ATC" maxlength="30" /></label>
+      <label>Title <input id="addTitle" placeholder="ATC — Air Traffic Control facilities" /></label>
+    </div>
+    <div id="addDrop" class="drop">Drop its CSVs (e.g. <code>ATC_*.csv</code>), the <code>*_CSV_DATA_STRUCTURE.csv</code> and layout PDF here<br /><small>or</small><br />
+      <input type="file" id="addFiles" multiple accept=".csv,.pdf,.zip" />
+      <div id="addList" class="hint"></div>
+    </div>
+    <pre id="addLog" class="log"></pre>
+    <div class="dlg-actions"><button id="addCreate" class="primary">Create dataset</button></div>
+  </dialog>
+
+  <dialog id="detailDlg">
+    <div class="dlg-head"><h2 id="detailTitle"></h2><button id="detailClose">✕</button></div>
+    <div id="detailBody"></div>
+  </dialog>
+
+  <script src="app.js"></script>
+</body>
+</html>

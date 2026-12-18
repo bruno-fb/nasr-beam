@@ -1,0 +1,23 @@
+{
+  "title": "ILS — Instrument Landing Systems",
+  "description": "Localizers, glide slopes, DMEs, marker beacons and remarks for every ILS/LOC/LDA/SDF in the NAS.",
+  "order": 1,
+  "cycleColumn": "EFF_DATE",
+  "structureFile": "ILS_CSV_DATA_STRUCTURE.csv",
+  "docPatterns": ["ILS"],
+  "recordKey": ["SITE_NO", "SITE_TYPE_CODE", "RWY_END_ID"],
+  "tables": {
+    "ILS_BASE": { "label": "Localizer / base record" },
+    "ILS_GS": { "label": "Glide slope" },
+    "ILS_DME": { "label": "DME" },
+    "ILS_MKR": { "label": "Marker beacons" },
+    "ILS_RMK": { "label": "Remarks" }
+  },
+  "explorer": {
+    "table": "ILS_BASE",
+    "columns": ["ARPT_ID", "CITY", "STATE_CODE", "RWY_END_ID", "ILS_LOC_ID", "SYSTEM_TYPE_CODE", "CATEGORY", "LOC_FREQ", "APCH_BEAR", "COMPONENT_STATUS", "SITE_NO", "SITE_TYPE_CODE"],
+    "searchColumns": ["ARPT_ID", "CITY", "ILS_LOC_ID", "STATE_NAME"],
+    "orderBy": "ARPT_ID, RWY_END_ID",
+    "titleTemplate": "{ARPT_ID} RWY {RWY_END_ID} — I-{ILS_LOC_ID}"
+  }
+}
